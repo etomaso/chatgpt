@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kalkulačka přínosu AI pro podnikatele</title>
+    <style>
+      :root {
+        font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        color: #0f172a;
+        background: #f8fafc;
+      }
+      body {
+        margin: 0;
+        padding: 24px;
+      }
+      .wrap {
+        max-width: 1100px;
+        margin: 0 auto;
+      }
+      h1 { margin-bottom: 8px; }
+      .muted { color: #475569; }
+      .card {
+        background: white;
+        border-radius: 12px;
+        padding: 16px;
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+        margin: 12px 0;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+      }
+      th, td {
+        border-bottom: 1px solid #e2e8f0;
+        padding: 8px;
+        text-align: left;
+        vertical-align: top;
+      }
+      input[type='number'] {
+        width: 92px;
+        padding: 4px;
+      }
+      .totals {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 10px;
+      }
+      .metric {
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 10px;
+      }
+      .big {
+        font-size: 24px;
+        font-weight: 700;
+      }
+      .costs {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <h1>Kalkulačka přínosu AI pro manažera/podnikatele</h1>
+      <p class="muted">Zaškrtni činnosti, uprav časy před AI a kalkulačka navrhne čas s AI, typ řešení, náklady i ROI.</p>
+
+      <div class="card costs">
+        <label>
+          Hodinová sazba práce (Kč/h)
+          <br />
+          <input id="hourlyRate" type="number" value="900" min="0" />
+        </label>
+        <label>
+          Měsíční náklad na AI nástroje (Kč)
+          <br />
+          <input id="monthlyToolCost" type="number" value="3500" min="0" />
+        </label>
+      </div>
+
+      <div class="card">
+        <table>
+          <thead>
+            <tr>
+              <th>Vybrat</th>
+              <th>Činnost</th>
+              <th>Frekvence</th>
+              <th>Čas před AI (min/aktivita)</th>
+              <th>Navržený čas s AI (min/aktivita)</th>
+              <th>Způsob řešení AI</th>
+              <th>Čas tvorby AI řešení (hod)</th>
+            </tr>
+          </thead>
+          <tbody id="activityRows"></tbody>
+        </table>
+      </div>
+
+      <div class="card totals">
+        <div class="metric"><div class="muted">Čas bez AI / měsíc</div><div id="beforeMonth" class="big">0 h</div></div>
+        <div class="metric"><div class="muted">Čas s AI / měsíc</div><div id="afterMonth" class="big">0 h</div></div>
+        <div class="metric"><div class="muted">Ušetřený čas / měsíc</div><div id="savedMonth" class="big">0 h</div></div>
+        <div class="metric"><div class="muted">Finanční přínos / měsíc</div><div id="valueMonth" class="big">0 Kč</div></div>
+        <div class="metric"><div class="muted">ROI (měsíční)</div><div id="roiMonth" class="big">0 %</div></div>
+        <div class="metric"><div class="muted">Návratnost implementace</div><div id="payback" class="big">—</div></div>
+      </div>
+    </div>
+
+    <script>
+      const activities = [
+        ["Odpovědi na opakující se e-maily zákazníků", "denně", 45, "AI nástroj produktivity / AI asistent", 0.35, 2],
+        ["Příprava obchodních nabídek", "několikrát týdně", 30, "AI asistent", 0.40, 4],
+        ["Shrnutí schůzek", "několikrát týdně", 15, "AI asistent / AI organizace", 0.45, 2],
+        ["Tvorba příspěvků na LinkedIn", "týdně", 75, "Prompting + AI nástroj produktivity", 0.50, 5],
+        ["Přepis audio / videa", "týdně", 45, "AI asistent + automatizace workflow", 0.40, 3],
+        ["Příprava podkladů na schůzky", "několikrát týdně", 25, "AI asistent", 0.50, 3],
+        ["Analýza poptávek zákazníků", "týdně", 45, "AI optimalizace procesů", 0.45, 4],
+        ["Psaní článků nebo blogu", "týdně", 150, "AI nástroj produktivity", 0.55, 8],
+        ["Tvorba marketingových textů", "občas", 45, "AI nástroj produktivity", 0.50, 3],
+        ["Příprava prezentací", "týdně", 90, "AI asistent", 0.50, 6],
+        ["Tvorba pracovních postupů", "občas", 90, "AI optimalizace procesů", 0.45, 6],
+        ["Analýza zpětné vazby zákazníků", "měsíčně", 90, "AI optimalizace procesů", 0.50, 5],
+        ["Přepis poznámek z porad", "týdně", 25, "AI organizace + automatizace", 0.35, 2],
+        ["Příprava FAQ pro zákazníky", "občas", 60, "AI asistent / AI agent", 0.45, 5],
+        ["Psaní e-mailových kampaní", "měsíčně", 90, "AI nástroj produktivity", 0.50, 4],
+        ["Návrh obchodních argumentů", "občas", 38, "AI asistent", 0.45, 3],
+        ["Příprava školících materiálů", "občas", 180, "AI nástroj produktivity", 0.55, 8],
+        ["Vyhledávání informací", "denně", 30, "AI asistent", 0.45, 2],
+        ["Překlady obchodních textů", "občas", 23, "AI asistent", 0.40, 1],
+        ["Návrh struktury projektu", "občas", 68, "AI optimalizace procesů", 0.45, 5],
+        ["Ruční plánování schůzek", "týdně", 30, "Automatizace workflow + AI organizace", 0.30, 4],
+        ["Ruční zapisování úkolů z komunikace", "denně", 25, "AI organizace + automatizace workflow", 0.35, 5],
+        ["Ruční tvorba reportů", "týdně", 90, "AI optimalizace + automatizace workflow", 0.30, 7],
+        ["Ruční třídění dokumentů", "týdně", 45, "AI organizace + automatizace workflow", 0.35, 5],
+        ["Opakované vysvětlování produktu zákazníkům", "denně", 45, "AI agent + AI asistent", 0.40, 6],
+        ["Vytváření popisů produktů", "občas", 45, "AI nástroj produktivity", 0.50, 3],
+        ["Ruční zápis leadů z formulářů", "týdně", 25, "Automatizace workflow", 0.25, 4],
+        ["Analýza konkurence", "měsíčně", 150, "AI optimalizace procesů", 0.50, 5],
+        ["Příprava podkladů pro účetnictví", "měsíčně", 90, "Automatizace workflow", 0.35, 4],
+        ["Ruční přepis informací mezi systémy", "týdně", 45, "Automatizace workflow", 0.25, 6]
+      ];
+
+      const perMonth = {
+        "denně": 20,
+        "týdně": 4,
+        "několikrát týdně": 12,
+        "měsíčně": 1,
+        "občas": 2
+      };
+
+      const rows = document.getElementById("activityRows");
+
+      function formatHours(minutes) {
+        return `${(minutes / 60).toFixed(1)} h`;
+      }
+
+      function formatCzk(value) {
+        return `${Math.round(value).toLocaleString("cs-CZ")} Kč`;
+      }
+
+      function renderRows() {
+        activities.forEach((a, i) => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td><input type="checkbox" data-id="${i}" class="pick"></td>
+            <td>${a[0]}</td>
+            <td>${a[1]}</td>
+            <td><input type="number" class="before" data-id="${i}" value="${a[2]}" min="1"></td>
+            <td><span class="after" id="after-${i}">${Math.round(a[2] * a[4])}</span></td>
+            <td>${a[3]}</td>
+            <td><input type="number" class="build" data-id="${i}" value="${a[5]}" min="0" step="0.5"></td>
+          `;
+          rows.appendChild(tr);
+        });
+      }
+
+      function recalc() {
+        let totalBefore = 0;
+        let totalAfter = 0;
+        let buildHours = 0;
+
+        document.querySelectorAll(".pick").forEach((pick) => {
+          const id = Number(pick.dataset.id);
+          const before = Number(document.querySelector(`.before[data-id='${id}']`).value || 0);
+          const build = Number(document.querySelector(`.build[data-id='${id}']`).value || 0);
+          const after = Math.round(before * activities[id][4]);
+
+          document.getElementById(`after-${id}`).textContent = String(after);
+
+          if (pick.checked) {
+            const monthlyTimes = perMonth[activities[id][1]] || 1;
+            totalBefore += before * monthlyTimes;
+            totalAfter += after * monthlyTimes;
+            buildHours += build;
+          }
+        });
+
+        const savedMinutes = totalBefore - totalAfter;
+        const hourlyRate = Number(document.getElementById("hourlyRate").value || 0);
+        const monthlyTools = Number(document.getElementById("monthlyToolCost").value || 0);
+        const monthlyValue = (savedMinutes / 60) * hourlyRate;
+        const monthlyNet = monthlyValue - monthlyTools;
+        const roi = monthlyTools > 0 ? (monthlyNet / monthlyTools) * 100 : 0;
+        const implementationCost = buildHours * hourlyRate;
+        const paybackMonths = monthlyNet > 0 ? implementationCost / monthlyNet : Infinity;
+
+        document.getElementById("beforeMonth").textContent = formatHours(totalBefore);
+        document.getElementById("afterMonth").textContent = formatHours(totalAfter);
+        document.getElementById("savedMonth").textContent = formatHours(savedMinutes);
+        document.getElementById("valueMonth").textContent = formatCzk(monthlyValue);
+        document.getElementById("roiMonth").textContent = `${Math.round(roi)} %`;
+        document.getElementById("payback").textContent = Number.isFinite(paybackMonths)
+          ? `${paybackMonths.toFixed(1)} měsíce`
+          : "Nenávratné při zadaných hodnotách";
+      }
+
+      renderRows();
+      document.addEventListener("input", recalc);
+      document.addEventListener("change", recalc);
+      recalc();
+    </script>
+  </body>
+</html>
